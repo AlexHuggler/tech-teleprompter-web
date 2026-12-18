@@ -18,7 +18,7 @@ if (aiHosts.has(referringHost) || aiHosts.has(taggedSource) || aiTags.has(tagged
 }
 
 // TikTok's iPhone browser can stop at Apple's HTTPS-to-App-Store redirect.
-// Keep a real link for the tap and the original HTTPS campaign URL for Safari.
+// Ask for a separate window, keeping the Apple link usable for long-press and copy.
 const agent = navigator.userAgent;
 const inTikTok = /TikTok|musical_ly|\bTrill\b/i.test(agent) ||
   (/BytedanceWebview/i.test(agent) && /(^|\.)tiktok(linksafety)?\.(com|us)$/.test(referringHost));
@@ -29,37 +29,37 @@ if (/iPhone/i.test(agent) && inTikTok) {
   window.addEventListener('pagehide', cancelHelp);
 
   for (const link of document.querySelectorAll('[data-store-link]')) {
-    const webURL = link.href;
-    link.href = webURL.replace(/^https:/, 'itms-apps:');
+    link.target = '_blank';
+    link.rel = 'noopener external';
     link.addEventListener('click', () => {
       cancelHelp();
       pending = setTimeout(() => {
-        if (!document.hidden) showStoreHelp(webURL, link);
+        if (!document.hidden) showStoreHelp(link);
       }, 900);
     });
   }
 }
 
-function showStoreHelp(webURL, link) {
+function showStoreHelp(link) {
   const dialog = document.createElement('dialog');
   dialog.className = 'store-help';
   dialog.setAttribute('aria-labelledby', 'store-help-title');
   dialog.innerHTML = `
     <img src="/icon.webp" width="48" height="48" alt="">
-    <h2 id="store-help-title">App Store didn’t open?</h2>
+    <h2 id="store-help-title">Open the App Store</h2>
     <p>Tap <strong>×</strong> at the top left to return to <strong>@techteleprompter</strong>. Then tap <strong>↓ App</strong> below our bio.</p>
-    <p>Or paste the App Store link into Safari.</p>
+    <p>Or copy this link and paste it into Safari.</p>
     <button type="button" aria-live="polite">Copy App Store link</button>
     <input type="text" aria-label="App Store link" readonly hidden>
     <form method="dialog"><button>Close</button></form>`;
   const copy = dialog.querySelector('button');
   copy.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(webURL);
+      await navigator.clipboard.writeText(link.href);
       copy.textContent = 'Link copied';
     } catch {
       const field = dialog.querySelector('input');
-      field.value = webURL;
+      field.value = link.href;
       field.hidden = false;
       copy.hidden = true;
       field.focus();
