@@ -95,3 +95,13 @@ h2 { font-size: clamp(1.9rem, 3.7vw, 3.2rem); letter-spacing: -.05em; }
   .brand img { width: 28px; height: 28px; }
   h1 { font-size: clamp(2.65rem, 11vw, 3rem); }
 }
+
+.store-help { width: min(22rem, calc(100% - 2rem)); padding: 1.5rem 1.5rem .75rem; border: 0; border-radius: 1.3rem; color: var(--ink); background: var(--paper); }
+.store-help::backdrop { background: #10162799; }
+.store-help img { display: block; border-radius: .7rem; }
+.store-help h2 { margin-block: 1rem; font-size: 1.45rem; letter-spacing: -.035em; }
+.store-help p { margin-bottom: 1rem; color: var(--muted); }
+.store-help strong { color: var(--ink); white-space: nowrap; }
+.store-help button, .store-help input { width: 100%; font: inherit; padding: .7rem; border: 1px solid var(--line); border-radius: .7rem; }
+.store-help button { font-weight: 650; color: #fff; background: var(--ink); border: none; }
+.store-help form button { margin-top: .25rem; color: var(--link); background: transparent; }
