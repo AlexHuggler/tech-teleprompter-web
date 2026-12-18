@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="apple-itunes-app" content="app-id=6832159361">
+  <meta name="description" content="Record video while reading a script near your iPhone camera. Get Tech Teleprompter for Video on the App Store.">
+  <title>Tech Teleprompter for Video on the App Store</title>
+  <link rel="icon" type="image/webp" href="/icon.webp">
+  <link rel="stylesheet" href="/page.css">
+  <style>
+    body { display: grid; min-height: 100svh; place-items: center; text-align: center; }
+    main { width: min(100%, 26rem); padding: 2rem 1.25rem; }
+    img { border-radius: 22%; }
+    h1 { font-size: clamp(1.85rem, 8vw, 2.4rem); letter-spacing: -.05em; margin: 1rem 0 .65rem; }
+    .store { justify-content: center; min-width: min(100%, 16rem); }
+    .more { border: none; display: inline-block; padding: .8rem 0; font-size: .95rem; }
+    summary { cursor: pointer; padding: .7rem; }
+    details a { display: block; padding: .75rem; }
+    button { background: none; border: 0; color: var(--link); font: inherit; cursor: pointer; padding: .75rem; text-decoration: underline; }
+    input { max-width: 100%; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icon.webp" alt="" width="88" height="88">
+    <h1>Tech Teleprompter for Video</h1>
+    <p class="byline">Read your script near the lens while you record on iPhone.</p>
+    <a id="store" class="store" href="https://apps.apple.com/app/apple-store/id6832159361?pt=128493481&amp;ct=ugc-social-01&amp;mt=8">Open in App Store <span aria-hidden="true">↗</span></a>
+    <p class="price">One-time purchase · No subscription</p>
+    <details hidden>
+      <summary>More ways to open</summary>
+      <div id="options"></div>
+      <button type="button" aria-live="polite">Copy App Store link</button>
+      <input type="url" readonly hidden aria-label="App Store link">
+    </details>
+    <a class="more" href="/">Learn about Tech Teleprompter</a>
+  </main>
+  <script>
+    const store = document.querySelector('#store');
+    const apple = store.href;
+    const iphone = /iPhone/i.test(navigator.userAgent);
+    const inApp = /YouTube|Threads|Instagram|FBAN|FBAV/i.test(navigator.userAgent) ||
+      !/Version\/\S+.*Safari\//.test(navigator.userAgent);
+    if (iphone) {
+      const direct = apple.replace('https:', 'itms-apps:');
+      const classic = direct.replace('apps.apple.com/app/apple-store/', 'itunes.apple.com/app/');
+      const details = document.querySelector('details');
+      const copy = details.querySelector('button');
+      details.hidden = false;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(apple);
+          copy.textContent = 'Link copied';
+        } catch {
+          const field = details.querySelector('input');
+          field.value = apple;
+          field.hidden = false;
+          copy.hidden = true;
+          field.focus();
+          field.select();
+        }
+      });
+      if (inApp) store.href = direct;
+      const add = (title, href, target = '_self') => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.textContent = title;
+        link.target = target;
+        link.rel = 'noopener external';
+        document.querySelector('#options').append(link);
+      };
+      add('View on Apple’s website', apple, '_blank');
+      if (new URLSearchParams(location.search).get('v') === '1') {
+        add('Open the iTunes link', classic);
+        add('Open the secure App Store link', apple.replace('https:', 'itms-appss:'));
+        add('Open App Store in a new window', direct, '_blank');
+        add('View the US listing', apple.replace('app/apple-store/', 'us/app/tech-teleprompter-for-video/'));
+        add('Open in Safari', apple.replace('https:', 'x-safari-https:'));
+      }
+      // Try once on the initial visit. Back and restored pages stay put.
+      window.addEventListener('load', () => {
+        if (!document.hidden && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+          location.replace(inApp ? classic : apple);
+        }
+      }, { once: true });
+    }
+  </script>
+</body>
+</html>
