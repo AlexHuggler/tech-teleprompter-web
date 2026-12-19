@@ -17,7 +17,9 @@
     .store { justify-content: center; min-width: min(100%, 16rem); }
     .more { border: none; display: inline-block; padding: .8rem 0; font-size: .95rem; }
     summary { cursor: pointer; padding: .7rem; }
-    details a { display: block; padding: .75rem; }
+    details a { display: inline-block; padding: .7rem; }
+    details p { color: var(--muted); font-size: .95rem; }
+    details[open] { margin-top: 1rem; border-block: 1px solid var(--line); }
     button { background: none; border: 0; color: var(--link); font: inherit; cursor: pointer; padding: .75rem; text-decoration: underline; }
     input { max-width: 100%; font-size: 1rem; }
   </style>
@@ -30,8 +32,9 @@
     <a id="store" class="store" href="https://apps.apple.com/app/apple-store/id6832159361?pt=128493481&amp;ct=ugc-social-01&amp;mt=8">Open in App Store <span aria-hidden="true">↗</span></a>
     <p class="price">One-time purchase · No subscription</p>
     <details hidden>
-      <summary>More ways to open</summary>
-      <div id="options"></div>
+      <summary>App Store didn’t open?</summary>
+      <a id="web" target="_blank" rel="noopener external">Try Apple’s web link ↗</a>
+      <p>Or copy the link and paste it into Safari.</p>
       <button type="button" aria-live="polite">Copy App Store link</button>
       <input type="url" readonly hidden aria-label="App Store link">
     </details>
@@ -40,21 +43,21 @@
   <script>
     const store = document.querySelector('#store');
     const apple = store.href;
-    const iphone = /iPhone/i.test(navigator.userAgent);
-    const inApp = /YouTube|Threads|Instagram|FBAN|FBAV/i.test(navigator.userAgent) ||
-      !/Version\/\S+.*Safari\//.test(navigator.userAgent);
-    if (iphone) {
-      const direct = apple.replace('https:', 'itms-apps:');
-      const classic = direct.replace('apps.apple.com/app/apple-store/', 'itunes.apple.com/app/');
-      const details = document.querySelector('details');
-      const copy = details.querySelector('button');
-      details.hidden = false;
+    const agent = navigator.userAgent;
+    if (/iPhone/i.test(agent)) {
+      const embedded = /YouTube|Threads|Barcelona|Instagram|FBAN|FBAV/i.test(agent) ||
+        !/Version\/\S+.*Safari\//.test(agent) ||
+        /^https:\/\/(?:[a-z0-9-]+\.)*(?:threads\.(?:net|com)|youtube\.com)\//i.test(document.referrer);
+      const help = document.querySelector('details');
+      const copy = help.querySelector('button');
+      document.querySelector('#web').href = apple;
+      help.hidden = false;
       copy.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(apple);
           copy.textContent = 'Link copied';
         } catch {
-          const field = details.querySelector('input');
+          const field = help.querySelector('input');
           field.value = apple;
           field.hidden = false;
           copy.hidden = true;
@@ -62,29 +65,39 @@
           field.select();
         }
       });
-      if (inApp) store.href = direct;
-      const add = (title, href, target = '_self') => {
-        const link = document.createElement('a');
-        link.href = href;
-        link.textContent = title;
-        link.target = target;
-        link.rel = 'noopener external';
-        document.querySelector('#options').append(link);
-      };
-      add('View on Apple’s website', apple, '_blank');
-      if (new URLSearchParams(location.search).get('v') === '1') {
-        add('Open the iTunes link', classic);
-        add('Open the secure App Store link', apple.replace('https:', 'itms-appss:'));
-        add('Open App Store in a new window', direct, '_blank');
-        add('View the US listing', apple.replace('app/apple-store/', 'us/app/tech-teleprompter-for-video/'));
-        add('Open in Safari', apple.replace('https:', 'x-safari-https:'));
+
+      // Keep the tap a real link. An embedded browser may require a user gesture.
+      if (embedded) store.href = apple.replace('https:', 'itms-apps:');
+      let timer;
+      const stopHelp = () => clearTimeout(timer);
+      document.addEventListener('visibilitychange', stopHelp);
+      window.addEventListener('pagehide', stopHelp);
+      store.addEventListener('click', () => {
+        stopHelp();
+        timer = setTimeout(() => {
+          if (!document.hidden) help.open = true;
+        }, 1200);
+      });
+
+      // Only the fixed Apple listing is eligible. Never retry on Back or page restore.
+      const navigation = performance.getEntriesByType('navigation')[0];
+      if (!navigation || navigation.type === 'navigate') {
+        const attempt = () => {
+          if (document.hidden) return;
+          document.removeEventListener('visibilitychange', attempt);
+          const native = apple.replace('https://apps.apple.com/app/apple-store/', 'itms-apps://itunes.apple.com/app/');
+          location.replace(embedded ? native : apple);
+        };
+        window.addEventListener('pageshow', event => {
+          if (event.persisted) return;
+          if (document.hidden) {
+            document.addEventListener('visibilitychange', attempt);
+            window.addEventListener('pagehide', () => document.removeEventListener('visibilitychange', attempt), { once: true });
+          } else {
+            attempt();
+          }
+        }, { once: true });
       }
-      // Try once on the initial visit. Back and restored pages stay put.
-      window.addEventListener('load', () => {
-        if (!document.hidden && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
-          location.replace(inApp ? classic : apple);
-        }
-      }, { once: true });
     }
   </script>
 </body>
