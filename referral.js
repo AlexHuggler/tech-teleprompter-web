@@ -1,18 +1,52 @@
-// Keep each guide’s existing App Store campaign unless the visit came from a known AI source.
+// Only change a page’s Apple campaign for a recognized referral on this landing page.
 const aiHosts = new Set([
   'chatgpt.com', 'www.chatgpt.com', 'chat.openai.com', 'claude.ai', 'www.claude.ai',
   'copilot.microsoft.com', 'gemini.google.com', 'perplexity.ai', 'www.perplexity.ai',
   'grok.com', 'www.grok.com', 'chat.mistral.ai', 'chat.deepseek.com'
 ]);
 const aiTags = new Set(['chatgpt', 'perplexity', 'claude', 'gemini', 'copilot', 'grok']);
-const taggedSource = (new URL(location.href).searchParams.get('utm_source') || '').trim().toLowerCase();
-const referringHost = document.referrer ? new URL(document.referrer).hostname : '';
+const referrer = document.referrer ? new URL(document.referrer) : null;
+const referringHost = referrer?.hostname || '';
+const tags = new URLSearchParams();
+for (const [name, value] of new URLSearchParams(location.search)) {
+  tags.append(name.toLowerCase(), value.trim().toLowerCase());
+}
+const taggedSource = tags.get('utm_source') || '';
+const fromAI = aiHosts.has(referringHost) || aiHosts.has(taggedSource) || aiTags.has(taggedSource);
+
+// A search referral is only a proxy for organic traffic. Prefer the page label
+// when a click ID, ad marker or conflicting campaign makes the source unclear.
+const searchHosts = new Set([
+  'google.com', 'google.ca', 'google.co.uk', 'google.com.au', 'google.co.nz', 'google.co.in',
+  'google.co.jp', 'google.com.br', 'google.com.mx', 'google.de', 'google.fr', 'google.es',
+  'google.it', 'google.nl', 'google.ie', 'bing.com', 'cn.bing.com', 'duckduckgo.com',
+  'html.duckduckgo.com', 'search.yahoo.com', 'search.yahoo.co.jp', 'search.brave.com',
+  'ecosia.org', 'startpage.com', 'qwant.com'
+]);
+const searchSources = new Set(['google', 'bing', 'duckduckgo', 'yahoo', 'brave', 'ecosia', 'startpage', 'qwant']);
+const isSearchHost = host => searchHosts.has(host.replace(/^www\./, ''));
+function isSearchVisit() {
+  const fromEngine = isSearchHost(referringHost);
+  const taggedEngine = searchSources.has(taggedSource) || isSearchHost(taggedSource);
+  const medium = tags.get('utm_medium');
+  const organic = medium === 'organic' || medium === 'organic_search';
+  if (!fromEngine && !(taggedEngine && organic)) return false;
+  if ((taggedSource && !taggedEngine) || (medium !== null && !organic)) return false;
+  if (tags.getAll('utm_source').length > 1 || tags.getAll('utm_medium').length > 1) return false;
+  if (referrer && /^\/(?:aclk|pagead|ads?|aclick|chat|maps)(?:\/|$)/i.test(referrer.pathname)) return false;
+  const adMarker = /^(?:gad_|gclid|dclid|gclsrc|gbraid|wbraid|msclkid|yclid|fbclid|ttclid|twclid|srsltid|li_fat_id|ad_id|adgroupid|campaignid)/i;
+  for (const name of tags.keys()) {
+    if (adMarker.test(name) || (name.startsWith('utm_') && !['utm_source', 'utm_medium'].includes(name))) return false;
+  }
+  return !referrer || ![...referrer.searchParams.keys()].some(name => adMarker.test(name));
+}
 
 // Share only the campaign name with Apple. No cookies, local storage or analytics requests.
-if (aiHosts.has(referringHost) || aiHosts.has(taggedSource) || aiTags.has(taggedSource)) {
+const campaign = fromAI ? 'creator-ai' : isSearchVisit() ? 'creator-search' : null;
+if (campaign) {
   for (const link of document.querySelectorAll('[data-store-link]')) {
     const destination = new URL(link.href);
-    destination.searchParams.set('ct', 'creator-ai');
+    destination.searchParams.set('ct', campaign);
     link.href = destination.href;
   }
 }
