@@ -80,6 +80,11 @@ h2 { font-size: clamp(1.9rem, 3.7vw, 3.2rem); letter-spacing: -.05em; }
 .table td, .table small { color: var(--muted); }
 .table small { font-weight: 400; }
 .table:focus-visible { outline: 3px solid #dd7a19; outline-offset: 4px; }
+/* Two apps side by side: fits a phone without sideways scrolling. */
+.pair table { min-width: 0; }
+.pair th, .pair td { width: 40%; padding-right: .8rem; }
+.pair th:first-child { width: 20%; }
+.pair th:last-child, .pair td:last-child { padding-right: 0; }
 
 @media (max-width: 760px) {
   .hero, .guide-layout, .questions { grid-template-columns: 1fr; gap: 1.7rem; }
